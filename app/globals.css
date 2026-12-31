@@ -44,6 +44,7 @@
   }
 
   .ring-view {
+    --card: min(66vw, 50vh, 460px);
     perspective: 1400px;
   }
 

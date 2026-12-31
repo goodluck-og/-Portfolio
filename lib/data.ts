@@ -1,6 +1,7 @@
 export const site = {
   name: "Amesinlola Ajijolajesu Goodluck",
   role: "Web developer",
+  url: "https://goodluck-portfolio-omega.vercel.app",
   tagline:
     "I build working web apps: 3D showrooms, school portals, healthcare tools and games.",
   email: "amesinlolagoodluck@gmail.com",

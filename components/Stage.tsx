@@ -9,6 +9,11 @@ const COUNT = projects.length;
 const STEP = 360 / COUNT;
 const SPIN = 0.008; // degrees per ms while idle
 
+// In card widths, so CSS can size the ring before any script runs. Rounded so server and browser agree.
+const RADIUS = ringRadius(COUNT, 1, 0.12).toFixed(4);
+const ringTransform = (angle: number) =>
+  `translateZ(calc(var(--card) * -${RADIUS})) rotateX(-9deg) rotateY(${angle}deg)`;
+
 /** Hero: a drag-to-spin ring of projects. The stage takes the colour of the one in front. */
 export default function Stage() {
   const ring = useRef<HTMLDivElement>(null);
@@ -16,19 +21,12 @@ export default function Stage() {
   const target = useRef<number | null>(null);
   const drag = useRef<{ x: number; from: number; moved: boolean } | null>(null);
   const justDragged = useRef(false);
-  const [cardWidth, setCardWidth] = useState(420);
   const [front, setFront] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const project = projects[front];
-  const radius = ringRadius(COUNT, cardWidth, cardWidth * 0.12);
 
   useEffect(() => {
-    const fit = () =>
-      setCardWidth(Math.round(Math.min(innerWidth * 0.66, innerHeight * 0.5, 460)));
-    fit();
     setSpinning(!matchMedia("(prefers-reduced-motion: reduce)").matches);
-    addEventListener("resize", fit);
-    return () => removeEventListener("resize", fit);
   }, []);
 
   useEffect(() => {
@@ -45,18 +43,21 @@ export default function Stage() {
         angle.current -= dt * SPIN;
       }
       if (ring.current) {
-        ring.current.style.transform = `translateZ(${-radius}px) rotateX(-9deg) rotateY(${angle.current}deg)`;
+        ring.current.style.transform = ringTransform(angle.current);
       }
       setFront(frontIndex(angle.current, COUNT));
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [radius, spinning]);
+  }, [spinning]);
 
   const goTo = (index: number) => {
     setSpinning(false);
     target.current = angleTo((index + COUNT) % COUNT, angle.current, COUNT);
   };
+
+  // Counts from where the ring is heading, so quick presses add up.
+  const step = (by: number) => goTo(frontIndex(target.current ?? angle.current, COUNT) + by);
 
   const release = () => {
     if (!drag.current) return;
@@ -87,17 +88,16 @@ export default function Stage() {
 
       <div
         className="ring-view relative -mt-[2vw] flex-1 cursor-grab touch-pan-y select-none active:cursor-grabbing"
-        style={{ minHeight: cardWidth * 0.98 }}
+        style={{ minHeight: "calc(var(--card) * 0.98)" }}
         role="group"
         aria-roledescription="carousel"
         aria-label="Projects"
         onKeyDown={(e) => {
-          if (e.key === "ArrowRight") goTo(front + 1);
-          if (e.key === "ArrowLeft") goTo(front - 1);
+          if (e.key === "ArrowRight") step(1);
+          if (e.key === "ArrowLeft") step(-1);
         }}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
-          target.current = null;
           justDragged.current = false;
           drag.current = { x: e.clientX, from: angle.current, moved: false };
         }}
@@ -107,32 +107,38 @@ export default function Stage() {
           const dx = e.clientX - d.x;
           if (!d.moved && Math.abs(dx) > 6) {
             d.moved = true;
+            // Only a real drag stops a turn. It takes over from where the ring is now.
+            target.current = null;
+            d.x = e.clientX;
+            d.from = angle.current;
             // Capture only once it is a real drag, so plain clicks still reach the cards.
             e.currentTarget.setPointerCapture(e.pointerId);
           }
-          if (d.moved) angle.current = d.from + (dx / cardWidth) * STEP;
+          const card = ring.current?.firstElementChild as HTMLElement | null;
+          if (d.moved && card) angle.current = d.from + ((e.clientX - d.x) / card.offsetWidth) * STEP;
         }}
         onPointerUp={release}
         onPointerCancel={release}
         onPointerLeave={release}
       >
-        <div ref={ring} className="ring absolute left-1/2 top-[42%]">
+        <div ref={ring} className="ring absolute left-1/2 top-[42%]" style={{ transform: ringTransform(0) }}>
           {projects.map((p, i) => (
             <button
               key={p.slug}
               type="button"
               aria-label={`Show ${p.title}`}
               aria-current={i === front}
-              onClick={() => {
-                if (!justDragged.current) goTo(i);
+              onClick={(e) => {
+                // detail is 0 for keyboard clicks, which are never the end of a drag.
+                if (!justDragged.current || e.detail === 0) goTo(i);
               }}
               className="absolute overflow-hidden rounded-xl"
               style={{
-                width: cardWidth,
-                height: cardWidth * 0.75,
-                left: -cardWidth / 2,
-                top: -cardWidth * 0.375,
-                transform: `rotateY(${i * STEP}deg) translateZ(${radius}px)`,
+                width: "var(--card)",
+                height: "calc(var(--card) * 0.75)",
+                left: "calc(var(--card) / -2)",
+                top: "calc(var(--card) * -0.375)",
+                transform: `rotateY(${i * STEP}deg) translateZ(calc(var(--card) * ${RADIUS}))`,
               }}
             >
               <Image
@@ -166,13 +172,13 @@ export default function Stage() {
           )}
         </div>
         <div className="flex shrink-0 gap-2">
-          <button type="button" className="control" onClick={() => goTo(front - 1)}>
+          <button type="button" className="control" onClick={() => step(-1)}>
             Previous
           </button>
           <button type="button" className="control" onClick={() => setSpinning(!spinning)}>
             {spinning ? "Pause" : "Spin"}
           </button>
-          <button type="button" className="control" onClick={() => goTo(front + 1)}>
+          <button type="button" className="control" onClick={() => step(1)}>
             Next
           </button>
         </div>
