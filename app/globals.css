@@ -1,0 +1,81 @@
+@import "tailwindcss";
+@import "@fontsource-variable/anybody/wdth.css";
+@import "@fontsource-variable/instrument-sans";
+
+@theme {
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --color-ink: #17123a;
+  --color-muted: #5a5675;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: #fff;
+    color: var(--color-ink);
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 4px;
+  }
+}
+
+@layer components {
+  .display {
+    font-family: "Anybody Variable", var(--font-sans);
+    font-stretch: 130%;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .stage {
+    transition:
+      background-color 700ms ease,
+      color 300ms ease;
+  }
+
+  .ring-view {
+    perspective: 1400px;
+  }
+
+  .ring {
+    transform-style: preserve-3d;
+  }
+
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  .link:hover {
+    text-decoration-thickness: 3px;
+  }
+
+  .control {
+    min-height: 44px;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    padding: 0 1.1rem;
+    font-weight: 600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .stage {
+    transition: none;
+  }
+}
